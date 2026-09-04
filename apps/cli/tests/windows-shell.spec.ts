@@ -32,6 +32,20 @@ function disabledOn(row: { disabled?: unknown }, platform: 'win32' | 'linux'): b
   return value === true
 }
 
+function rowsById(entries: readonly unknown[]): Map<string, Record<string, unknown>> {
+  const rows = new Map<string, Record<string, unknown>>()
+  const visit = (entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null) return
+    const row = entry as Record<string, unknown>
+    if (typeof row.id === 'string') rows.set(row.id, row)
+    if (Array.isArray(row.config)) {
+      for (const child of row.config) visit(child)
+    }
+  }
+  for (const entry of entries) visit(entry)
+  return rows
+}
+
 describe('the shipped shell composition (real bundle layers)', () => {
   let home: string
   afterEach(() => { if (home !== undefined) rmSync(home, { recursive: true, force: true }) })
@@ -122,16 +136,20 @@ describe('shipped agent presets gate both shell tools by platform', () => {
     }
   })
 
-  it('minimal mounts no shell tool row at all (its shell is the PTY stack)', () => {
+  it('minimal uses the POSIX PTY shell only off win32 and the pwsh tool on win32', () => {
     const entries: unknown = yaml.load(
       readFileSync(join(presetRoot, 'minimal', 'agent.cordis.yml'), 'utf8'),
       { schema: entryListSchema },
     )
     if (!Array.isArray(entries)) throw new TypeError('minimal preset must parse to an entry array')
-    for (const id of ['tool-bash', 'tool-pwsh']) {
-      expect(entries.some(entry => (
-        typeof entry === 'object' && entry !== null && (entry as Record<string, unknown>).id === id
-      )), `${id} must be absent from minimal`).toBe(false)
+    const byId = rowsById(entries)
+
+    for (const id of ['persistent-shell', 'terminal-bash', 'persistent-bash', 'tool-pwsh']) {
+      expect(byId.has(id), `row ${id}`).toBe(true)
     }
+    expect(disabledOn(byId.get('persistent-shell')!, 'win32'), 'persistent-shell on win32').toBe(true)
+    expect(disabledOn(byId.get('persistent-shell')!, 'linux'), 'persistent-shell on linux').toBe(false)
+    expect(disabledOn(byId.get('tool-pwsh')!, 'win32'), 'tool-pwsh on win32').toBe(false)
+    expect(disabledOn(byId.get('tool-pwsh')!, 'linux'), 'tool-pwsh on linux').toBe(true)
   })
 })
