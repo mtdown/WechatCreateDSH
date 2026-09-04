@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-08-30-zhaoxin-wechat-workflow-tool.md
+2026-08-30-zhaoxin-wechat-workflow-tool.md: 7ea1f619bc06694cfbbab1faaf5584c5fe0f2bb8
+2026-08-30-zhaoxin-wechat-workflow-tool.zh.md: e0abd6cdc8c3f844e72a2dafde848bc8a5a0429b

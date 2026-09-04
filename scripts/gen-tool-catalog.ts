@@ -63,6 +63,8 @@ import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
 import VmWorkflowEngine from '@deepseek-ai/dsh-workflow-worker-thread'
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
+import * as ToolZhaoxinWechatWorkflow from '@deepseek-ai/dsh-tool-zhaoxin-wechat-workflow'
+import * as ToolZhaoxinVideoWorkflow from '@deepseek-ai/dsh-tool-zhaoxin-video-workflow'
 import { githubSlug } from './verify-md-links.ts'
 
 /** Attachment seam marker that makes the attachments-conditional `read_image` schema harvestable. */
@@ -404,6 +406,36 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-zhaoxin-wechat-workflow',
+    dir: 'tool-zhaoxin-wechat-workflow',
+    source: 'packages/workflow/tool-zhaoxin-wechat-workflow/src/index.ts',
+    requires: ['ctx.tools', 'ctx.workflowEngine', 'ctx.systemPrompt', 'a calling Agent (exec.agent parents the workflow children)'],
+    writes: ['tool/call', 'tool/result', 'workflow and child session events during execution'],
+    async mount(ctx) {
+      await ctx.plugin(SubagentRuntime)
+      registerCatalogSubagentProvider(ctx, 'mock')
+      await ctx.plugin(VmWorkflowEngine, { provider: 'mock' })
+      await ctx.plugin(ToolZhaoxinWechatWorkflow, { subagentProvider: 'mock' })
+    },
+    note:
+      'A fixed marketing workflow drafts a Zhaoxin Education WeChat article, prepares media through the marketing MCP tools named in its script, self-reviews the result, and pushes only to the Official Account draft box after explicit human confirmation.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-zhaoxin-video-workflow',
+    dir: 'tool-zhaoxin-video-workflow',
+    source: 'packages/workflow/tool-zhaoxin-video-workflow/src/index.ts',
+    requires: ['ctx.tools', 'ctx.workflowEngine', 'ctx.systemPrompt', 'a calling Agent (exec.agent parents the workflow children)'],
+    writes: ['tool/call', 'tool/result', 'workflow and child session events during execution'],
+    async mount(ctx) {
+      await ctx.plugin(SubagentRuntime)
+      registerCatalogSubagentProvider(ctx, 'mock')
+      await ctx.plugin(VmWorkflowEngine, { provider: 'mock' })
+      await ctx.plugin(ToolZhaoxinVideoWorkflow, { subagentProvider: 'mock' })
+    },
+    note:
+      'A fixed marketing workflow extracts copy from a link or pasted text, produces a style-locked storyboard, and after explicit human confirmation assembles a locally-saved promotional video from per-scene CogVideoX-3 clips and ffmpeg concatenation.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-skill',

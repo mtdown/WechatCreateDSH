@@ -30,6 +30,8 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
 | `@deepseek-ai/dsh-tool-lsp` | `lsp` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@deepseek-ai/dsh-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. |
 | `@deepseek-ai/dsh-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
+| `@deepseek-ai/dsh-tool-zhaoxin-wechat-workflow` | `zhaoxin_wechat_workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the workflow children)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed marketing workflow drafts a Zhaoxin Education WeChat article, prepares media through the marketing MCP tools named in its script, self-reviews the result, and pushes only to the Official Account draft box after explicit human confirmation. |
+| `@deepseek-ai/dsh-tool-zhaoxin-video-workflow` | `zhaoxin_video_workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the workflow children)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed marketing workflow extracts copy from a link or pasted text, produces a style-locked storyboard, and after explicit human confirmation assembles a locally-saved promotional video from per-scene CogVideoX-3 clips and ffmpeg concatenation. |
 | `@deepseek-ai/dsh-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
 | `@deepseek-ai/dsh-tool-session-query` | `session_event_read`, `session_event_search`, `session_event_trace`, `session_search`, `session_trace` | `ctx.tools`, `ctx.systemPrompt`, `ctx.sessionQuery`, `a calling Agent for workspace authority` | `tool/call`, `tool/result` | - | The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies. |
 | `@deepseek-ai/dsh-tool-subagent` | `subagent` | `ctx.tools`, `ctx.subagents`, `ctx.systemPrompt` | `tool/call`, `tool/result`, `child session events through the chosen provider` | `subagent`, `subagent_fork` | The registered tool name is the load-time `toolName` config (default `subagent`); the schema above is that default. The shipped compositions load this package once per subagent backend, so the model additionally sees `subagent_fork` bound to the fork backend. Each instance's description, `run_in_background` parameter, and system-prompt policy follow its own `backgroundMode` and `enableRunInBackground`, so the two shipped schemas are not identical: `subagent` is `continuable` and defaults omitted calls to background with automatic settlement delivery, while `subagent_fork` stays `one-shot` and defaults them to foreground — see `packages/bundle/base/cordis.patch.yml` and `examples/acp-agent/cordis.yml`. |
@@ -1207,6 +1209,121 @@ Run a foreground fresh-agent Ralph loop toward one immutable objective. Use only
 Source: [`packages/workflow/tool-ralph/src/index.ts`](../packages/workflow/tool-ralph/src/index.ts)
 
 A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap.
+
+<a id="deepseek-aidsh-tool-zhaoxin-wechat-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-zhaoxin-wechat-workflow`
+
+### `zhaoxin_wechat_workflow`
+
+Run the stateful Zhaoxin Education WeChat article workflow from a planner result: write text once, safety-check it, generate requested images one by one, and return a run record for human image review.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "The user request for the Zhaoxin Education WeChat article workflow. Required when runId is absent."
+    },
+    "materials": {
+      "type": "string",
+      "description": "Optional pasted facts, source notes, URLs, image paths, or final draft text supplied by the user."
+    },
+    "plan": {
+      "description": "Planner result from zhaoxin-wechat-planner. Required when runId is absent."
+    },
+    "runId": {
+      "type": "string",
+      "description": "Existing workflow run id to resume without repeating completed text or image work."
+    },
+    "action": {
+      "type": "string",
+      "description": "Business action for this invocation.",
+      "enum": [
+        "start",
+        "continue",
+        "revise_text",
+        "review_images",
+        "regenerate_images",
+        "upload"
+      ]
+    },
+    "textRevisionRequest": {
+      "type": "string",
+      "description": "Human revision instruction for the text loop."
+    },
+    "rejectedImages": {
+      "type": "array",
+      "description": "Images rejected by the human review; only these images are regenerated.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "imageId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageId",
+          "reason"
+        ]
+      }
+    },
+    "confirmImages": {
+      "type": "boolean",
+      "description": "Set true only after the human has visually approved all generated images."
+    },
+    "confirmUpload": {
+      "type": "boolean",
+      "description": "Set true only after the human confirms the approved draft should proceed to draft-box upload."
+    }
+  }
+}
+```
+
+Source: [`packages/workflow/tool-zhaoxin-wechat-workflow/src/index.ts`](../packages/workflow/tool-zhaoxin-wechat-workflow/src/index.ts)
+
+A fixed marketing workflow drafts a Zhaoxin Education WeChat article, prepares media through the marketing MCP tools named in its script, self-reviews the result, and pushes only to the Official Account draft box after explicit human confirmation.
+
+<a id="deepseek-aidsh-tool-zhaoxin-video-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-zhaoxin-video-workflow`
+
+### `zhaoxin_video_workflow`
+
+Run the stateful Zhaoxin Education WeChat promotional-video workflow: extract copy from a link or pasted text, split it into a style-locked storyboard, generate one image per scene, turn each scene image into a video clip, and after human storyboard confirmation concatenate the clips into a locally-saved video.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sourceUrl": {
+      "type": "string",
+      "description": "URL to crawl for the article content. Use this or copy, not both."
+    },
+    "copy": {
+      "type": "string",
+      "description": "Pasted article copy used directly when no URL is provided."
+    },
+    "runId": {
+      "type": "string",
+      "description": "Existing workflow run id to resume without re-splitting the source."
+    },
+    "confirmedStoryboard": {
+      "type": "boolean",
+      "description": "Set true only after the human has explicitly confirmed the storyboard can enter video generation."
+    }
+  }
+}
+```
+
+Source: [`packages/workflow/tool-zhaoxin-video-workflow/src/index.ts`](../packages/workflow/tool-zhaoxin-video-workflow/src/index.ts)
+
+A fixed marketing workflow extracts copy from a link or pasted text, produces a style-locked storyboard, and after explicit human confirmation assembles a locally-saved promotional video from per-scene CogVideoX-3 clips and ffmpeg concatenation.
 
 <a id="deepseek-aidsh-tool-skill"></a>
 
