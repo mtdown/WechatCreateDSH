@@ -1,0 +1,6 @@
+interface:
+  display_name: "昭信视频分镜拆分"
+  short_description: "把文章拆分为风格一致的分镜脚本"
+  default_prompt: "Use $zhaoxin-video-storyboard to split the article copy into a style-locked scene storyboard."
+policy:
+  allow_implicit_invocation: true

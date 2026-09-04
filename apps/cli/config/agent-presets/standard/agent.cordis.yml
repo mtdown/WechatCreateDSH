@@ -234,6 +234,37 @@
 
 # ── remaining model-facing rows ─────────────────────────────────────────────
 
+- id: mcp-comfy-standard
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: !!js process.env.NODE_ENV === 'test'
+  config:
+    serverName: comfy_standard
+    transport: stdio
+    command: comfy-mcp
+    args: []
+    cwd: !!js process.cwd()
+    env: !!js >-
+      process.env.COMFY_BIN?.trim() ? { COMFY_BIN: process.env.COMFY_BIN.trim() } : {}
+
+- id: mcp-zhipu-media-standard
+  name: '@deepseek-ai/dsh-mcp-client'
+  disabled: !!js process.env.NODE_ENV === 'test'
+  config:
+    serverName: zhipu_media_standard
+    transport: stdio
+    command: !!js process.execPath
+    args:
+      - !!js "process.getBuiltinModule('node:url').fileURLToPath(new URL('../../mcp/zhipu-media.mjs', baseUrl))"
+    cwd: !!js process.cwd()
+    env: !!js >-
+      Object.fromEntries(Object.entries({
+        ZHIPUAI_API_KEY: process.env.ZHIPUAI_API_KEY?.trim() || process.env.ZAI_API_KEY?.trim() || process.env.ZHIPU_API_KEY?.trim(),
+        ZAI_API_KEY: process.env.ZAI_API_KEY?.trim(),
+        ZHIPU_API_KEY: process.env.ZHIPU_API_KEY?.trim(),
+        ZHIPUAI_BASE_URL: process.env.ZHIPUAI_BASE_URL?.trim(),
+        ZAI_BASE_URL: process.env.ZAI_BASE_URL?.trim(),
+      }).filter(([, value]) => value))
+
 - id: tool-ask-user
   name: '@deepseek-ai/dsh-tool-ask-user'
 

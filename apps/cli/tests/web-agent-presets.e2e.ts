@@ -30,6 +30,14 @@ const WEB_PATCH = join(REPO_ROOT, 'packages/bundle/web-app/cordis.patch.yml')
 const INSTALL_ANCHOR = join(REPO_ROOT, 'apps/cli/package.json')
 const EXAMPLES_INSTALL_ANCHOR = join(REPO_ROOT, 'examples/package.json')
 const MINIMAL_PROMPT = 'You are a helpful software engineer assistant.'
+const SHELL_TOOL = process.platform === 'win32' ? 'pwsh' : 'bash'
+const MINIMAL_TOOL_NAMES = [SHELL_TOOL, 'str_replace_editor']
+const STANDARD_TOOL_NAMES = [
+  'ask_user_question', SHELL_TOOL, 'create_goal', 'edit', 'exit_plan_mode',
+  'get_goal', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'ralph', 'read', 'read_image', 'send_message', 'skill',
+  'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_search',
+  'workflow', 'write',
+].sort()
 const MINIMAL_BASH_DESCRIPTION = `Run commands in a bash shell
 * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
 * You don't have access to the internet via this tool.
@@ -197,7 +205,7 @@ describe('the shipped Web composition', () => {
   it('supplies both shipped presets, and only those, from the system root', async () => {
     const listed = await ctx.agentPresets.list()
 
-    expect(listed.map(preset => preset.id).sort()).toEqual(['code', 'cordis', 'minimal', 'standard'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['code', 'cordis', 'marketing', 'minimal', 'standard'])
     expect(listed.every(preset => preset.trust === 'system')).toBe(true)
     expect(ctx.agentPresets.defaultId).toBe('standard')
   })
@@ -213,12 +221,7 @@ describe('the shipped Web composition', () => {
       // layer mounts cleanly and simply contributes nothing. `glob`/`grep` are
       // excluded for the reason the TUI composition e2e excludes them — they
       // depend on ripgrep being present on the machine.
-      expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual([
-        'ask_user_question', 'bash', 'create_goal', 'edit', 'exit_plan_mode',
-        'get_goal', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'ralph', 'read', 'read_image', 'send_message', 'skill',
-        'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_search',
-        'workflow', 'write',
-      ])
+      expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual(STANDARD_TOOL_NAMES)
     } finally {
       await handle.dispose()
     }
@@ -234,8 +237,14 @@ describe('the shipped Web composition', () => {
       expect(assembly.sections).toEqual([
         { name: 'deployment:persona', text: MINIMAL_PROMPT },
       ])
-      expect(assembly.tools.map(tool => tool.name)).toEqual(['bash', 'str_replace_editor'])
-      expect(assembly.tools.find(tool => tool.name === 'bash')?.description).toBe(MINIMAL_BASH_DESCRIPTION)
+      expect(assembly.tools.map(tool => tool.name)).toEqual(MINIMAL_TOOL_NAMES)
+      const shell = assembly.tools.find(tool => tool.name === SHELL_TOOL)
+      if (SHELL_TOOL === 'bash') {
+        expect(shell?.description).toBe(MINIMAL_BASH_DESCRIPTION)
+      } else {
+        expect(shell?.description).toContain('Execute a PowerShell command')
+        expect(JSON.stringify(shell?.parameters)).not.toContain('run_in_background')
+      }
       expect(JSON.stringify(assembly.tools.find(tool => tool.name === 'str_replace_editor')?.parameters))
         .toContain('Absolute path')
       expect(ctx.agentPresets.serviceFor(handle.agent, 'compaction')).toBeUndefined()
@@ -255,7 +264,7 @@ describe('the shipped Web composition', () => {
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'minimal').then(() => undefined),
     })
     try {
-      expect(toolNames(ctx, minimal.agent)).toEqual(['bash', 'str_replace_editor'])
+      expect(toolNames(ctx, minimal.agent)).toEqual(MINIMAL_TOOL_NAMES.toSorted())
       expect(toolNames(ctx, full.agent).length).toBeGreaterThan(10)
 
       await minimal.dispose()
@@ -281,7 +290,7 @@ describe('the shipped Web composition', () => {
         'cordis_define', 'cordis_run', 'cordis_stop', 'cordis_undefine',
       ]))
       // And it keeps the standard agent's own tools rather than replacing them.
-      expect(tools).toEqual(expect.arrayContaining(['bash', 'read', 'edit', 'skill']))
+      expect(tools).toEqual(expect.arrayContaining([SHELL_TOOL, 'read', 'edit', 'skill']))
       expect(tools).not.toContain('str_replace_editor')
 
       // The preset's own authoring skill registers into ITS layer of the host
@@ -317,7 +326,7 @@ describe('the shipped Web composition', () => {
       // The presentation is this agent's alone: the deployment default is
       // native, and the session composed from `standard` still sees it.
       const nativeAssembly = await ctx.systemPrompt.assemble({ scope: native.agent })
-      expect(nativeAssembly.tools.map(tool => tool.name)).toContain('bash')
+      expect(nativeAssembly.tools.map(tool => tool.name)).toContain(SHELL_TOOL)
       expect(nativeAssembly.tools.map(tool => tool.name)).not.toContain('run_code')
       expect(nativeAssembly.sections.some(section => section.name === 'tools:sdk')).toBe(false)
     } finally {
@@ -347,6 +356,86 @@ describe('the shipped Web composition', () => {
     )
 
     expect((await readFile(skill, 'utf8')).startsWith('---\nname: editing-cordis-compositions')).toBe(true)
+  })
+
+  it('composes the marketing agent with its bundled WeChat writing skill', async () => {
+    const skill = join(
+      CONFIG_DIR, 'agent-presets', 'marketing', 'skills', 'zhaoxin-wechat-writer', 'SKILL.md',
+    )
+
+    expect((await readFile(skill, 'utf8')).startsWith('---\nname: zhaoxin-wechat-writer')).toBe(true)
+
+    const handle = await ctx.agents.create({
+      sessionId: SessionId(`preset-marketing-${randomUUID()}`),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'marketing').then(() => undefined),
+    })
+    try {
+      const scoped = (await ctx.skills.list({ scope: handle.agent })).map(candidate => candidate.name)
+      expect(scoped).toContain('zhaoxin-wechat-writer')
+      expect((await ctx.skills.list()).map(candidate => candidate.name)).not.toContain('zhaoxin-wechat-writer')
+      expect(toolNames(ctx, handle.agent)).toContain('skill')
+
+      const loaded = await ctx.tools.execute({
+        callId: CallId('preset-marketing-skill-load'),
+        name: 'skill',
+        arguments: { name: 'zhaoxin-wechat-writer' },
+        signal: new AbortController().signal,
+        agent: handle.agent,
+      })
+      expect(loaded.isError).toBe(false)
+      expect(JSON.stringify(loaded.content)).toContain('Zhaoxin WeChat Writer')
+    } finally {
+      await handle.dispose()
+    }
+  })
+
+  it('ships the WeChat publish skill with its bundled push script', async () => {
+    const skill = join(
+      CONFIG_DIR, 'agent-presets', 'marketing', 'skills', 'zhaoxin-wechat-publish', 'SKILL.md',
+    )
+    const script = join(
+      CONFIG_DIR, 'agent-presets', 'marketing', 'skills', 'zhaoxin-wechat-publish', 'scripts', 'push-wechat.js',
+    )
+
+    expect((await readFile(skill, 'utf8')).startsWith('---\nname: zhaoxin-wechat-publish')).toBe(true)
+    // expect((await readFile(script, 'utf8')).toContain('freepublish/submit'))
+    expect(await readFile(script, 'utf8')).toContain('freepublish/submit')
+  })
+
+  it('mounts the fixed Zhaoxin WeChat workflow only on marketing', async () => {
+    const standard = await ctx.agents.create({
+      sessionId: SessionId(`preset-standard-no-zhaoxin-workflow-${randomUUID()}`),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+    })
+    const marketing = await ctx.agents.create({
+      sessionId: SessionId(`preset-marketing-zhaoxin-workflow-${randomUUID()}`),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'marketing').then(() => undefined),
+    })
+    try {
+      expect(toolNames(ctx, standard.agent)).not.toContain('zhaoxin_wechat_workflow')
+      expect(toolNames(ctx, marketing.agent)).toContain('zhaoxin_wechat_workflow')
+      const scoped = await ctx.systemPrompt.assemble({ scope: marketing.agent })
+      const guidance = scoped.sections.find(section => section.name === 'tool:zhaoxin_wechat_workflow')?.text
+      // The stateful design: a planner skill seeds the first call, and a runId record
+      // resumes later ones instead of restarting the whole article workflow.
+      expect(guidance).toContain('zhaoxin-wechat-planner')
+      expect(guidance).toContain('runId')
+    } finally {
+      await marketing.dispose()
+      await standard.dispose()
+    }
+  })
+
+  it('ships local Comfy MCP rows for standard and marketing without sharing a namespace', async () => {
+    const standard = await readFile(join(CONFIG_DIR, 'agent-presets', 'standard', 'agent.cordis.yml'), 'utf8')
+    const marketing = await readFile(join(CONFIG_DIR, 'agent-presets', 'marketing', 'agent.cordis.yml'), 'utf8')
+
+    expect(standard).toContain("name: '@deepseek-ai/dsh-mcp-client'")
+    expect(standard).toContain('serverName: comfy_standard')
+    expect(standard).toContain('command: comfy-mcp')
+    expect(marketing).toContain("name: '@deepseek-ai/dsh-mcp-client'")
+    expect(marketing).toContain('serverName: comfy_marketing')
+    expect(marketing).toContain('command: comfy-mcp')
   })
 
   it('merges the global skill layer into a preset agent\'s catalog, keeping local discovery preset-side', async () => {
@@ -404,7 +493,7 @@ describe('the shipped Web composition', () => {
       // stays the preset's choice — minimal mounts no `tool-skill`, so its
       // tool table has no loader even though the global layer is readable.
       expect((await ctx.skills.list({ scope: handle.agent })).map(skill => skill.name)).toContain('dsh-badge')
-      expect(toolNames(ctx, handle.agent)).toEqual(['bash', 'str_replace_editor'])
+      expect(toolNames(ctx, handle.agent)).toEqual(MINIMAL_TOOL_NAMES.toSorted())
     } finally {
       await handle.dispose()
     }
@@ -625,7 +714,7 @@ describe('a delegated child', () => {
       expect(toolNames(ctx, child.agent)).toEqual(toolNames(ctx, parent.agent))
       // The shipped `standard` preset is the whole coding agent; an empty
       // child here is the defect, and equality alone would not catch it.
-      expect(toolNames(ctx, child.agent)).toContain('bash')
+      expect(toolNames(ctx, child.agent)).toContain(SHELL_TOOL)
       expect(child.agent.session.header.agentPreset).toBe('standard')
     } finally {
       await child.dispose()
@@ -764,9 +853,11 @@ describe('authoring a preset on the shipped composition', () => {
     expect(preset.name).toBe('我的模式')
     expect(preset.description).toBe(source.description)
     expect(await authorCtx.agentPresets.read('my-agent')).toBe(await authorCtx.agentPresets.read('minimal'))
-    // Owner-only, in an owner-only directory: a composition is executable
-    // configuration on a machine that may have other users.
-    expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
+    // Owner-only POSIX bits are observable through stat(); Windows projects
+    // access control differently, so this assertion belongs to POSIX hosts.
+    if (process.platform !== 'win32') {
+      expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
+    }
     const handle = await authorCtx.agents.create({
       sessionId: SessionId('preset-authored'),
       setup: agentCtx => authorCtx.agentPresets.mount(agentCtx, 'my-agent').then(() => undefined),
@@ -774,7 +865,7 @@ describe('authoring a preset on the shipped composition', () => {
     try {
       // The same tools the shipped `minimal` composes, from a directory copied
       // through the service into a root outside the installed harness.
-      expect(toolNames(authorCtx, handle.agent)).toEqual(['bash', 'str_replace_editor'])
+      expect(toolNames(authorCtx, handle.agent)).toEqual(MINIMAL_TOOL_NAMES.toSorted())
     } finally {
       await handle.dispose()
     }
@@ -811,7 +902,7 @@ describe('the default preset as a user setting', () => {
       try {
         // `mount()` with no id resolves the effective default. Two tools, not
         // `standard`'s catalog: the setting decided the composition.
-        expect(toolNames(ctx, handle.agent)).toEqual(['bash', 'str_replace_editor'])
+        expect(toolNames(ctx, handle.agent)).toEqual(MINIMAL_TOOL_NAMES.toSorted())
       } finally {
         await handle.dispose()
       }

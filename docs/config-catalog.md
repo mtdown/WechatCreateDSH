@@ -2760,6 +2760,60 @@ export interface Config {
 
 Source: [`packages/workflow/tool-workflow/src/index.ts:33`](../packages/workflow/tool-workflow/src/index.ts)
 
+<a id="deepseek-aidsh-tool-zhaoxin-video-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-zhaoxin-video-workflow`
+
+Requires: `tools` · `subagents` · `systemPrompt`
+
+```ts config-catalog
+/** Deployment policy for the stateful Zhaoxin video workflow tool. */
+export interface Config {
+  /** Model-facing tool name (default `zhaoxin_video_workflow`). */
+  toolName?: string
+  /** Subagent provider used by the workflow (default `spawn`). */
+  subagentProvider?: string
+  /** Maximum child-agent calls one tool call may start (default 12). */
+  maxTotalAgents?: number
+  /** Maximum characters in the rendered parent-facing result (default 16000). */
+  maxResultChars?: number
+  /** Image tool name called by the host workflow layer (default GLM-Image). */
+  imageToolName?: string
+  /** Video tool name called by the host workflow layer (default CogVideoX-3). */
+  videoToolName?: string
+  /** Record directory; relative values are resolved under the parent session cwd. */
+  recordDir?: string
+}
+```
+
+Source: [`packages/workflow/tool-zhaoxin-video-workflow/src/index.ts:41`](../packages/workflow/tool-zhaoxin-video-workflow/src/index.ts)
+
+<a id="deepseek-aidsh-tool-zhaoxin-wechat-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-zhaoxin-wechat-workflow`
+
+Requires: `tools` · `subagents` · `systemPrompt`
+
+```ts config-catalog
+/** Deployment policy for the stateful Zhaoxin workflow tool. */
+export interface Config {
+  /** Model-facing tool name (default `zhaoxin_wechat_workflow`). */
+  toolName?: string
+  /** Subagent provider used by the workflow (default `spawn`). */
+  subagentProvider?: string
+  /** Maximum child-agent calls one tool call may start (default 8). */
+  maxTotalAgents?: number
+  /** Maximum characters in the rendered parent-facing result (default 16000). */
+  maxResultChars?: number
+  /** Image tool name called by the host workflow layer. */
+  imageToolName?: string
+  /** Record directory; relative values are resolved under the parent session cwd. */
+  recordDir?: string
+}
+```
+
+Source: [`packages/workflow/tool-zhaoxin-wechat-workflow/src/index.ts:28`](../packages/workflow/tool-zhaoxin-wechat-workflow/src/index.ts)
+
 <a id="deepseek-aidsh-tools"></a>
 
 ## `@deepseek-ai/dsh-tools`

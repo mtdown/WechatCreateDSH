@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/workflow/tool-zhaoxin-wechat-workflow/README.md
-README.md: 73cddd5551ef0dbb1265ef55c68531bdb82e0cfc
-README.zh.md: b7d9721ac25e24926f1043a14a33b12b7d276ed8
+README.md: 00cb1527472f1832c8d055573974fc6b43999bf6
+README.zh.md: 9c5bb434ee28e6eb9ae161fbbc78df9954fa4c9e

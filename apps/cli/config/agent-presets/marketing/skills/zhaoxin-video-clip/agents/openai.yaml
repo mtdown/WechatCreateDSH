@@ -1,0 +1,6 @@
+interface:
+  display_name: "昭信视频图转视频"
+  short_description: "把分镜图片细化为图生视频提示词"
+  default_prompt: "Use $zhaoxin-video-clip to turn a scene image into an image-to-video prompt."
+policy:
+  allow_implicit_invocation: true

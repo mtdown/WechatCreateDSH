@@ -35,6 +35,8 @@ Image work starts only after text is locked. For each pending or human-rejected 
 
 The model sees concise guidance that requires a planner-produced first call, resume-by-`runId`, narrow child roles, and explicit human review for generated images.
 
+##### Zhaoxin WeChat workflow guidance
+
 ```markdown
 Before starting zhaoxin_wechat_workflow, use zhaoxin-wechat-planner to produce the plan argument. Use this tool only for Zhaoxin Education WeChat article workflows that need stateful text generation, text safety review, serial image generation, human image review, and a runId record. Resume with runId instead of starting over. Child agents are limited to text writing, text safety review, and single-image prompt generation; the writer child may use only the skill tool, and the safety and image-prompt children receive no tools.
 ```
@@ -51,7 +53,7 @@ Prefix-stable while the plugin scope and guidance text are unchanged.
 
 #### What the model sees
 
-The schema exposes the brief, optional materials, first-run planner result, resume `runId`, human text/image inputs, and upload confirmations. Child-agent prompts, child output schemas, record-file updates, and image-tool dispatch remain deployment-owned.
+The generated [`zhaoxin_wechat_workflow` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-zhaoxin-wechat-workflow) exposes the brief, optional materials, first-run planner result, resume `runId`, human text/image inputs, and upload confirmations. Child-agent prompts, child output schemas, record-file updates, and image-tool dispatch remain deployment-owned.
 
 #### Token effect
 

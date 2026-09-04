@@ -1,0 +1,6 @@
+interface:
+  display_name: "昭信视频图片生成"
+  short_description: "把分镜画面要求细化为图片生成提示词"
+  default_prompt: "Use $zhaoxin-video-image to turn a scene visual brief into an optimized image prompt."
+policy:
+  allow_implicit_invocation: true

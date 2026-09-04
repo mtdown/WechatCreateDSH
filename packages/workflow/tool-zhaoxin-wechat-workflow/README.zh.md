@@ -35,6 +35,8 @@
 
 模型会看到一段精简指引：首次调用必须来自 planner 结果，后续通过 `runId` 续跑，子角色保持窄权限，生成图片必须经过人工审查。
 
+##### Zhaoxin WeChat workflow guidance
+
 ```markdown
 Before starting zhaoxin_wechat_workflow, use zhaoxin-wechat-planner to produce the plan argument. Use this tool only for Zhaoxin Education WeChat article workflows that need stateful text generation, text safety review, serial image generation, human image review, and a runId record. Resume with runId instead of starting over. Child agents are limited to text writing, text safety review, and single-image prompt generation; the writer child may use only the skill tool, and the safety and image-prompt children receive no tools.
 ```
@@ -51,7 +53,7 @@ Before starting zhaoxin_wechat_workflow, use zhaoxin-wechat-planner to produce t
 
 #### What the model sees
 
-schema 暴露 brief、可选 materials、首次 plan、续跑 `runId`、人工文本/图片输入和上传确认。子智能体提示词、子输出 schema、记录文件更新和图片工具调度由部署侧拥有。
+生成的 [`zhaoxin_wechat_workflow` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-zhaoxin-wechat-workflow) 暴露 brief、可选 materials、首次 plan、续跑 `runId`、人工文本/图片输入和上传确认。子智能体提示词、子输出 schema、记录文件更新和图片工具调度由部署侧拥有。
 
 #### Token effect
 

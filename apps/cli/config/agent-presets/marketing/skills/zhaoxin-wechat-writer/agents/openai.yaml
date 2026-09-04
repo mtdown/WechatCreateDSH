@@ -1,0 +1,6 @@
+interface:
+  display_name: "昭信公众号写作"
+  short_description: "按规划结果生成或修订正文"
+  default_prompt: "Use $zhaoxin-wechat-writer with a planner result to generate or revise Zhaoxin-style WeChat article body copy."
+policy:
+  allow_implicit_invocation: true

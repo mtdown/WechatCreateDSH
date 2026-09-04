@@ -43,7 +43,7 @@
         - text: 复制
     - listitem:
       - 'button "设为默认: 极简模式"':
-        - text: 极简模式 内置 仅提供持久 bash 与 str_replace_editor 的双工具编码 Agent。
+        - text: 极简模式 内置 仅提供平台原生命令工具（POSIX 持久 bash、Windows PowerShell）与 str_replace_editor 的双工具编码 Agent。
         - code: minimal
       - 'button "查看: 极简模式"':
         - img
@@ -59,6 +59,16 @@
         - img
         - text: 查看
       - 'button "复制: 创造模式"':
+        - img
+        - text: 复制
+    - listitem:
+      - 'button "设为默认: 公众号营销模式"':
+        - text: 公众号营销模式 内置 面向昭信教育微信公众号运营的 Agent：具备标准模式的工具，并内置写作 skill，用于生成发稿包、缺失信息提醒、配图指导和发布前审核。
+        - code: marketing
+      - 'button "查看: 公众号营销模式"':
+        - img
+        - text: 查看
+      - 'button "复制: 公众号营销模式"':
         - img
         - text: 复制
   - heading "自定义" [level=3]
